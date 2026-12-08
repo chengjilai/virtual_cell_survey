@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="42mm" viewBox="0 0 170 42" role="img">
+
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
+  </marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
+  </marker>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #111111; }
+    .title { font-size: 2.47px; font-weight: 700; }
+    .label { font-size: 2.45px; }
+    .category { font-size: 2.45px; font-weight: 700; }
+    .small { font-size: 2.10px; }
+    .white { fill: #FFFFFF; }
+    .muted { fill: #111111; }
+  </style>
+</defs>
+
+<g id="evaluation-splits">
+<g id="split-1">
+<rect x="5" y="8" width="34" height="15" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="22" y="14.0" class="label" text-anchor="middle" font-size="2.45" >Random cell split</text>
+<text x="22" y="18.5" class="small muted" text-anchor="middle" font-size="2.1" >little biological transfer</text>
+</g>
+<g id="split-2">
+<rect x="47" y="8" width="34" height="15" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="64" y="14.0" class="label" text-anchor="middle" font-size="2.45" >Held-out perturbation</text>
+<text x="64" y="18.5" class="small muted" text-anchor="middle" font-size="2.1" >new interventions</text>
+</g>
+<g id="split-3">
+<rect x="89" y="8" width="34" height="15" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="106" y="14.0" class="label" text-anchor="middle" font-size="2.45" >Held-out context</text>
+<text x="106" y="18.5" class="small muted" text-anchor="middle" font-size="2.1" >cross-cell transfer</text>
+</g>
+<g id="split-4">
+<rect x="131" y="8" width="34" height="15" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="148" y="14.0" class="label" text-anchor="middle" font-size="2.45" >Held-out assay/study</text>
+<text x="148" y="18.5" class="small muted" text-anchor="middle" font-size="2.1" >technical transfer</text>
+</g>
+<g id="split-connectors">
+<path d="M 39 15.5 L 47 15.5" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow-teal)"/>
+<path d="M 81 15.5 L 89 15.5" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow-teal)"/>
+<path d="M 123 15.5 L 131 15.5" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow-teal)"/>
+</g>
+<g id="generalization-scale">
+<path d="M 5 29 L 165 29" fill="none" stroke="#111111" stroke-width="0.55"/>
+<path d="M 5 29 L 5 30.3 M 165 29 L 165 30.3" fill="none" stroke="#111111" stroke-width="0.55"/>
+<text x="85" y="36.5" class="small muted" text-anchor="middle" font-size="2.1" >stronger generalization claims</text>
+</g>
+</g>
+</svg>

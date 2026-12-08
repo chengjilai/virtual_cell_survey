@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="170mm" height="50mm" viewBox="0 0 170 50" role="img">
+
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
+  </marker>
+  <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5"
+          markerWidth="2.6" markerHeight="2.6" orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="#111111"/>
+  </marker>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #111111; }
+    .title { font-size: 2.47px; font-weight: 700; }
+    .label { font-size: 2.45px; }
+    .category { font-size: 2.45px; font-weight: 700; }
+    .small { font-size: 2.10px; }
+    .white { fill: #FFFFFF; }
+    .muted { fill: #111111; }
+  </style>
+</defs>
+
+<g id="inputs">
+<text x="24" y="6.2" class="title" text-anchor="middle" font-size="2.47" >Inputs</text>
+<g id="control-cells">
+<rect x="5" y="10" width="38" height="10" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="24" y="14.2" class="label" text-anchor="middle" font-size="2.45" >Control cells</text>
+<text x="24" y="17.3" class="small" text-anchor="middle" font-size="2.1">X<tspan baseline-shift="sub" font-size="2.1">c</tspan></text>
+</g>
+<g id="perturbation">
+<rect x="5" y="25" width="38" height="10" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="24" y="29.2" class="label" text-anchor="middle" font-size="2.45" >Perturbation P</text>
+<text x="24" y="32.3" class="small" text-anchor="middle" font-size="2.1" >dose, time</text>
+</g>
+</g>
+<g id="model">
+<rect x="65" y="17.5" width="35" height="10" rx="0.0" fill="#F2F2F2" stroke="#111111" stroke-width="0.55"/>
+<text x="82.5" y="21.7" class="label" text-anchor="middle" font-size="2.45" >Response model</text>
+<text x="82.5" y="24.8" class="small" text-anchor="middle" font-size="2.1">f<tspan baseline-shift="sub" font-size="2.1">θ</tspan></text>
+</g>
+<g id="evaluation">
+<text x="144" y="6.2" class="title" text-anchor="middle" font-size="2.47" >Evaluation</text>
+<g id="predicted-response">
+<rect x="125" y="10" width="38" height="10" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="144" y="14.2" class="label" text-anchor="middle" font-size="2.45" >Predicted response</text>
+<text x="144" y="17.3" class="small" text-anchor="middle" font-size="2.1">p̂<tspan baseline-shift="sub" font-size="2.1">θ</tspan></text>
+</g>
+<g id="observed-response">
+<rect x="125" y="25" width="38" height="10" rx="0.0" fill="#FFFFFF" stroke="#111111" stroke-width="0.35"/>
+<text x="144" y="29.2" class="label" text-anchor="middle" font-size="2.45" >Observed response</text>
+<text x="144" y="32.3" class="small" text-anchor="middle" font-size="2.1" >p(Y | c, P)</text>
+</g>
+</g>
+<g id="connectors">
+<path d="M 43 15 L 65 22.5" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow)"/>
+<path d="M 43 30 L 65 22.5" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow)"/>
+<path d="M 100 22.5 L 125 15" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow)"/>
+<path d="M 144 20 L 144 25" fill="none" stroke="#111111" stroke-width="0.55" marker-end="url(#arrow-teal)" stroke-dasharray="1.2 1.0"/>
+</g>
+<text x="148" y="23.4" class="small" text-anchor="start" font-size="2.1" >compare</text>
+</svg>

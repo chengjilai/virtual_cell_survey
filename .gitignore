@@ -1,0 +1,10 @@
+# Generated LaTeX build files
+survey/build/
+
+# Generated manuscript PDF (kept locally as the submission artifact)
+survey/virtual_cell_survey.pdf
+
+# Editor / OS noise
+.DS_Store
+*~
+*.swp

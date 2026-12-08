@@ -1,0 +1,361 @@
+\documentclass[pdflatex,sn-vancouver-num]{sn-jnl}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\providecommand{\doi}[1]{\url{https://doi.org/#1}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc,decorations.pathreplacing}
+
+\definecolor{navy}{HTML}{17324D}
+\definecolor{teal}{HTML}{167D8D}
+\definecolor{sky}{HTML}{E8F3F5}
+\definecolor{slate}{HTML}{52616B}
+\definecolor{lightgray}{HTML}{F3F5F7}
+\definecolor{amber}{HTML}{C47F17}
+\definecolor{red}{HTML}{A8443A}
+
+\newcommand{\pert}{\mathcal{P}}
+\newcommand{\context}{c}
+\newcommand{\cellstate}{X}
+\newcommand{\response}{Y}
+\newcommand{\model}{f_\theta}
+\newcommand{\baseline}{B}
+
+\begin{document}
+
+\title[AI for Cellular Perturbation Prediction and Virtual Cells]{Artificial Intelligence for Cellular Perturbation Prediction and Virtual Cells: A Survey of Cross-Context Generalization and Evaluation}
+
+\author[1]{\fnm{Virtual Cell Survey}\sur{Group}}
+\affil[1]{\orgname{Shanghai Jiao Tong University},
+  \orgaddress{\city{Shanghai}, \country{China}}}
+
+\abstract{Predicting how cells respond to genetic, chemical, and environmental perturbations is a central problem in functional genomics and drug discovery. An artificial-intelligence virtual cell aims to answer this question computationally: given a cellular context and an intervention, it should predict the resulting molecular state or distribution of states. This review examines the principles and limitations of current approaches to cellular perturbation prediction. We distinguish mechanistic whole-cell simulation from data-driven AI virtual cells, formalize the prediction task, and organize representative methods into latent generative models, optimal-transport models, graph-based models, single-cell foundation models, cross-context transfer methods, and temporal world models. We then compare the datasets and evaluation protocols used to assess these methods. A central conclusion is that reported progress depends strongly on the definition of generalization, the choice of baseline, and the calibration of evaluation metrics. Public perturbation atlases and the Virtual Cell Challenge have improved comparability, but current models remain unreliable for cell-context-specific responses, combinatorial perturbations, and experimentally actionable counterfactuals. We conclude that progress requires context-aware representations, calibrated uncertainty, leakage-resistant benchmarks, and closer integration between prediction and experimental validation.}
+
+\keywords{Artificial intelligence, Virtual cell, Single-cell transcriptomics, Perturbation prediction, Foundation models, Generalization, Benchmarking}
+
+\maketitle
+
+\section{Introduction}
+
+A cell is not a static collection of molecules. Its state reflects gene regulation, metabolism, signaling, cell cycle, microenvironmental cues, and stochastic variation. Perturbation experiments alter one or more of these components and measure the consequences. Such experiments underpin forward genetics, target validation, and much of modern drug discovery. Yet the number of possible interventions is combinatorial, and many relevant contexts---rare primary cells, diseased tissues, or clinically inaccessible states---are difficult to profile experimentally. The attraction of a \emph{virtual cell} is therefore straightforward: a computational system that predicts the consequence of an intervention before the experiment is performed.
+
+The term virtual cell predates modern machine learning. Mechanistic whole-cell models attempt to represent the biochemical processes that connect genotype to phenotype. The model of \emph{Mycoplasma genitalium} by Karr et al. is an early example, integrating multiple cellular processes into a simulator capable of reproducing selected phenotypes \cite{karr2012}. Subsequent work cross-evaluated heterogeneous \emph{E. coli} data through mechanistic simulation \cite{macklin2020}. These models provide biological interpretability, but their construction requires extensive kinetic parameters and detailed knowledge of the system. They do not scale easily to the full state space of human cells.
+
+A second tradition is statistical and data-driven. Here, the object of interest is not a complete biochemical simulator but a mapping from measured cellular states and perturbations to predicted responses. Early single-cell CRISPR screens established that pooled genetic perturbations could be coupled to transcriptomic readouts \cite{dixit2016}. Combinatorial Perturb-seq experiments then revealed rich genetic interaction manifolds \cite{norman2019}, and genome-scale Perturb-seq produced a much larger map of transcriptional consequences \cite{replogle2022}. These datasets made it possible to learn perturbation effects directly from examples rather than specify every biochemical reaction.
+
+Contemporary AI virtual-cell research sits at the intersection of these traditions. It includes latent-space generative models such as scGen and CPA \cite{lotfollahi2019,lotfollahi2023}, optimal-transport methods such as CellOT \cite{bunne2023}, graph-enhanced predictors such as GEARS \cite{roohani2024}, and single-cell foundation models such as Geneformer, scGPT, scFoundation, CellFM, and STATE \cite{theodoris2023,cui2024,hao2024,zeng2025,adduri2026}. Despite differences in architecture, these methods address a common problem: estimating how an intervention changes a cellular state distribution.
+
+The field has also developed a broader conceptual vocabulary. Bunne et al. describe an AI virtual cell as a multiscale, multimodal representation capable of simulating molecules, cells, and tissues across states \cite{bunne2024}. Noutahi et al. argue that useful virtual cells must support prediction, explanation, and discovery, rather than prediction alone \cite{noutahi2025}. The Virtual Cell Challenge provides an operational version of this ambition by asking models to predict Perturb-seq responses under controlled conditions \cite{roohani2025,arc2026bench}. These perspectives are valuable, but they also risk conflating several distinct tasks. Predicting a mean expression shift, generating single-cell profiles, recovering a gene-regulatory mechanism, and proposing a therapeutic intervention are not equivalent accomplishments.
+
+This review focuses on the first of these tasks: \emph{cellular perturbation prediction}, with particular attention to cross-context generalization and evaluation. Three questions organize the discussion. First, what biological and statistical object should a perturbation model predict? Second, which modeling assumptions allow generalization to unseen perturbations or cellular contexts? Third, what evidence is required before a predictor can reasonably be called a virtual cell? We use ``virtual cell'' as an umbrella term, while distinguishing narrow response predictors from more ambitious dynamical and mechanistic systems.
+
+The main contribution of this review is a task-centered synthesis rather than a catalogue of models. We show that apparent contradictions in the literature---for example, whether deep learning outperforms simple baselines---often arise from differences in data splitting, metric calibration, and the meaning of ``unseen.'' We then identify the methodological requirements for the next generation of virtual-cell models.
+
+\section{Scope and Literature Identification}
+
+This is a narrative review of computational perturbation prediction and AI virtual-cell research. Literature was identified through publisher websites, PubMed and Europe PMC, Crossref, arXiv and bioRxiv, and general web searches. The search emphasized work published between 2022 and December 2026, while retaining earlier studies that introduced influential datasets, models, or evaluation ideas. Search terms combined ``single-cell perturbation,'' ``Perturb-seq,'' ``virtual cell,'' ``cellular response prediction,'' ``foundation model,'' ``cross-context,'' ``zero-shot,'' and ``benchmark.''
+
+We included original methods, public data resources, benchmark studies, and perspective articles that explicitly formulated the virtual-cell problem. Preprints are identified as such and are used mainly to discuss emerging directions. Studies concerned only with cell-type annotation, clustering, or generic representation learning were excluded unless they introduced a representation subsequently used for perturbation prediction. Clinical prediction studies were not reviewed unless their output was a perturbation response.
+
+For each method, we examined the biological task, input representation, prediction target, assumptions about generalization, and evaluation setting. Numerical results were not compared across studies unless their protocols were sufficiently similar. This restriction is important because a random split over perturbations, a held-out cell line, and a held-out experimental batch test different claims.
+
+\section{Biological and Conceptual Foundations}
+
+\subsection{From Mechanistic Simulation to AI Virtual Cells}
+
+Mechanistic whole-cell models encode cellular processes as interacting biochemical reactions. Their central assumption is that phenotype emerges from genotype through a sufficiently complete dynamical system. This assumption offers a clear route to counterfactual prediction: change a reaction rate or gene dosage and simulate the resulting state. It also imposes a substantial burden. Parameter estimation, model identifiability, and computational cost become more difficult as the number of processes and molecular species increases.
+
+Data-driven perturbation models make a different assumption. They assume that patterns learned from existing interventions transfer to new interventions or contexts. A model may therefore predict a transcriptional response without representing every intermediate biochemical step. This makes such models easier to fit to large single-cell datasets, but weakens the connection between prediction and mechanism. A predicted fold change can be statistically accurate without identifying the causal pathway that produced it.
+
+The distinction is not absolute. Knowledge graphs, protein representations, and gene-regulatory networks can inject biological structure into learned models, while mechanistic models can be differentiated or approximated by machine learning. Nevertheless, the distinction matters for evaluation. A response predictor should be judged by the accuracy and usefulness of its predictions. A mechanistic simulator must additionally reproduce dynamics and respond coherently to parameter changes. A biological explanation requires evidence beyond predictive fidelity.
+
+\subsection{Perturbations and Experimental Readouts}
+
+A perturbation is an intervention applied to a biological system. Genetic perturbations include CRISPR knockout, CRISPR interference, CRISPR activation, RNA interference, and overexpression. Chemical perturbations include drugs, cytokines, and metabolites. Other interventions include changes in nutrients, mechanical stress, or culture conditions. These perturbation types differ in specificity, dose response, timing, and mechanism. They should not be treated as interchangeable labels.
+
+Perturb-seq couples pooled genetic screens with single-cell RNA sequencing, allowing the transcriptional response to many perturbations to be measured in parallel \cite{dixit2016}. Genome-scale studies increased coverage from selected pathways to thousands of genes \cite{replogle2022}. Chemical screens such as Tahoe-100M extend this strategy to drug-induced molecular phenotypes at large scale \cite{tahoe2026}. scPerturb harmonizes multiple public perturbation datasets, including transcriptomic, proteomic, and epigenomic readouts \cite{peidli2024}.
+
+Most current AI virtual-cell methods use transcriptomic data. This choice reflects data availability, but also imposes limitations. Messenger RNA abundance is only one layer of cellular state, and transcriptional changes do not necessarily imply changes in protein activity, metabolism, morphology, or viability. Moreover, single-cell RNA sequencing is destructive: control and perturbed cells are generally different cells. The model therefore observes unpaired samples from two distributions rather than paired before-and-after measurements of the same cell.
+
+\subsection{A Formal Definition of the Prediction Task}
+
+Let $\context$ denote a cellular context, such as a cell line, tissue, donor, or experimental batch. Let $\cellstate_{\context}$ be the expression profile of a cell sampled from the control population in that context, and let $\pert$ denote an intervention, such as knockdown of gene $g$ at dose $d$ and time $t$. A perturbation model seeks to estimate
+\begin{equation}
+  \widehat{p}_{\theta}(\cellstate' \mid \cellstate_{\context},\pert,\context),
+  \label{eq:task}
+\end{equation}
+where $\cellstate'$ is a post-perturbation profile and $\theta$ represents learned parameters. In practice, many methods predict only a population-level effect,
+\begin{equation}
+  \Delta_{\context,\pert}
+  = \mathbb{E}[\cellstate' \mid \context,\pert]
+  - \mathbb{E}[\cellstate \mid \context,\mathrm{control}],
+  \label{eq:delta}
+\end{equation}
+or a pseudobulk post-perturbation profile. Others generate individual cells or model the full response distribution.
+
+These targets are related but not interchangeable. A mean effect can be accurate while the predicted distribution is unrealistic. Conversely, a model can generate plausible-looking cells whose average response is wrong. Evaluation must therefore specify whether success concerns population averages, individual-cell distributions, differential expression, or downstream biological decisions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_task.pdf}
+\caption{Operational definition of perturbation prediction. The model receives a control-state distribution and an intervention, and predicts a post-intervention distribution. The observed response comes from separate cells; the dashed comparison does not imply paired control--treated measurements.}
+\label{fig:task}
+\end{figure}
+
+Figure~\ref{fig:task} summarizes the operational task. The control distribution and perturbation are inputs; the post-perturbation distribution is the prediction target. Because the measurements are destructive, the observed response is an independent sample rather than a paired counterfactual for each control cell.
+
+Equation~\eqref{eq:task} resembles a causal effect, but a fitted predictor does not automatically identify one. Causal interpretation requires assumptions about confounding, intervention consistency, positivity, and the relationship between training and target contexts. Perturbation experiments provide interventional data for measured conditions, but extrapolation to a new cell line still requires invariance assumptions. This distinction is developed further in Section~\ref{sec:evaluation}.
+
+\subsection{Types of Generalization}
+
+The word ``unseen'' obscures several distinct generalization problems.
+
+\begin{itemize}
+  \item \textbf{Unseen perturbation:} predict a gene or compound absent from training, while the cellular context is represented.
+  \item \textbf{Unseen dose or time:} predict a condition interpolated or extrapolated along a measured intervention axis.
+  \item \textbf{Unseen combination:} predict the joint effect of perturbations whose individual effects may be known.
+  \item \textbf{Unseen cell context:} predict a response in a new cell line, tissue, donor, or species.
+  \item \textbf{Unseen assay or laboratory:} transfer across technologies, protocols, or batches.
+\end{itemize}
+
+Each problem requires a different inductive bias. Unseen-perturbation prediction benefits from gene or compound representations. Combination prediction requires models of interaction and non-additivity. Cross-context prediction requires a representation of the control state and assumptions about which response components are conserved. Assay transfer requires robustness to technical variation.
+
+A model evaluated on random held-out perturbations within one dataset may perform well while failing on a new cell line. This is not necessarily contradictory: the former tests interpolation within a measured response manifold, whereas the latter tests invariance across contexts. The Virtual Cell Challenge made this distinction explicit by moving from held-out perturbations in H1 cells to zero-shot prediction across cell lines \cite{roohani2025,arc2026bench}.
+
+\section{Data Resources and Experimental Design}
+
+Public perturbation resources have been as important as architectural innovation. scPerturb collects 44 datasets from 25 publications and applies harmonized quality control and feature annotation \cite{peidli2024}. It also introduces energy statistics for comparing sets of single-cell profiles. The E-distance measures separation between perturbed and control distributions relative to within-condition variation, providing a useful descriptive statistic for perturbation strength. It is not, by itself, a measure of predictive model quality.
+
+Genome-scale Perturb-seq data provide broad coverage of genetic interventions, especially in immortalized cell lines \cite{replogle2022}. Combinatorial screens provide direct evidence of genetic interactions \cite{norman2019}. Chemical perturbation atlases broaden the intervention space and connect perturbation prediction to drug discovery \cite{tahoe2026}. The 2025 Virtual Cell Challenge added a purpose-built H1 dataset with approximately 300,000 single-cell profiles and 300 CRISPRi perturbations, designed as a distribution shift relative to commonly used training data \cite{roohani2025,arc2025results}.
+
+Data quantity alone does not ensure useful supervision. Several design choices determine what can be learned:
+
+\begin{enumerate}
+  \item \textbf{Perturbation efficiency.} Weak or heterogeneous knockdown reduces the signal attributable to the intended intervention.
+  \item \textbf{Cell number and sequencing depth.} These determine whether subtle responses can be distinguished from sampling noise.
+  \item \textbf{Control quality.} Controls define the reference state; batch-specific control shifts can be mistaken for biological effects.
+  \item \textbf{Biological replication.} Independent experiments are needed to separate reproducible responses from technical artifacts.
+  \item \textbf{Context coverage.} Training data concentrated in a few cell lines may not support transfer to diverse tissues or donors.
+  \item \textbf{Metadata consistency.} Perturbation identity, dose, time, and assay must be recorded in a form that supports meaningful splits.
+\end{enumerate}
+
+These considerations explain why a large atlas is not automatically a good benchmark. If related conditions, cells, or experimental batches are distributed across training and test sets, apparent generalization may reflect leakage rather than transferable biology.
+
+\section{Representative Modeling Approaches}
+
+Figure~\ref{fig:taxonomy} organizes the main modeling traditions by their primary inductive bias. The categories overlap: a foundation model may use graph information, and a transfer pipeline may generate cells with a latent decoder. The classification is intended to clarify assumptions rather than impose rigid boundaries.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_taxonomy.pdf}
+\caption{A task-centered taxonomy of perturbation prediction. The categories emphasize different assumptions about state representation, intervention structure, and transfer.}
+\label{fig:taxonomy}
+\end{figure}
+
+\subsection{Latent-Space Generative Models}
+
+Latent-space methods learn a low-dimensional representation of cellular state and model perturbation effects within that representation. They build on the success of deep generative models such as scVI for single-cell transcriptomics \cite{lopez2018}. scGen uses a variational autoencoder and latent-space vector arithmetic to predict perturbed cells from control and perturbed examples \cite{lotfollahi2019}. Its appeal is conceptual clarity: if the control and perturbed states lie on a meaningful manifold, an intervention can be represented as a displacement in latent space.
+
+CPA generalizes this idea through a compositional perturbation autoencoder \cite{lotfollahi2023}. It separates a baseline or control representation from additive perturbation effects and can incorporate drug structure. CPA was evaluated on unseen dosages, cell types, time points, species, and drug combinations, making it an important early example of explicit compositional generalization. Its assumptions are also informative: effects that combine approximately additively in latent space are easier to learn than strongly context-dependent interactions.
+
+The strengths of latent generative models include computational efficiency, interpretable effect decomposition, and straightforward generation of single-cell profiles. Their limitations follow from the same assumptions. A latent displacement learned in one context may not transport correctly to another. Compression can discard rare but biologically important responses, and additive decoders can suppress synergy or other non-additive effects.
+
+\subsection{Optimal-Transport Models}
+
+CellOT approaches perturbation prediction as a distribution-matching problem \cite{bunne2023}. Because control and perturbed cells are unpaired, the model learns a transport map between the two observed distributions using optimal transport and input-convex neural networks. This formulation respects the fact that the appropriate object is a population distribution rather than a deterministic pointwise transformation.
+
+Optimal transport provides a principled way to model heterogeneity and has useful connections to dynamical and geometric representations. However, the transport map learned between two conditions does not automatically reveal the causal mechanism. It can also depend strongly on the sampled populations, normalization procedure, and choice of reference distribution. Cross-context generalization requires additional assumptions about how transport maps change with context.
+
+\subsection{Graph and Knowledge-Enhanced Models}
+
+Graph-based models incorporate prior relationships among genes or molecules. GEARS combines a gene--gene knowledge graph with a neural model to predict single- and multigene perturbations \cite{roohani2024}. The graph supplies relational structure that is difficult to learn from sparse perturbation measurements alone. TxPert extends this direction by transferring information from multiple knowledge graphs into a latent representation for transcriptional perturbation effects \cite{wenkel2026}.
+
+Knowledge graphs are valuable when they encode reliable relationships, but they are incomplete, noisy, and biased toward well-studied genes. A model may therefore learn to reproduce database coverage rather than biological mechanism. Graph construction also introduces design choices that can affect benchmark results. The evaluation should ask whether the graph improves prediction on held-out interactions, not merely whether a graph-enhanced model outperforms a poorly tuned neural baseline.
+
+\subsection{Single-Cell Foundation Models}
+
+Single-cell foundation models pretrain on large collections of transcriptomes and adapt the resulting representations to downstream tasks. Geneformer treats genes as tokens ordered by expression within each cell and uses attention to learn context-dependent representations from approximately 30 million single cells \cite{theodoris2023}. scGPT uses a generative pretrained transformer across more than 33 million cells and has been applied to integration, annotation, perturbation prediction, and gene-network inference \cite{cui2024}. scFoundation, CellFM, UCE, Nicheformer, and scLong further explore scaling, gene context, species transfer, and spatial information \cite{hao2024,zeng2025,rosen2026,tejada2025,bai2026}.
+
+The foundation-model hypothesis is that large-scale self-supervised pretraining yields representations of cell state that transfer across tasks. This hypothesis is plausible, but perturbation prediction places particular demands on the representation. A useful embedding must preserve information about intervention effects, including weak responses and context-dependent regulation. Generic objectives such as masked-gene prediction or cell reconstruction may not emphasize these properties.
+
+Independent evaluations have therefore produced mixed conclusions. Zero-shot evaluations show that foundation models do not consistently outperform simpler methods across tasks \cite{kedzierska2025}. Ahlmann-Eltze et al. compared five foundation models and two other deep-learning models with deliberately simple baselines for single and double perturbations; none outperformed the baselines in their setting \cite{ahlmann2025}. PertEval-scFM similarly evaluated whether foundation-model embeddings support perturbation-effect prediction without task-specific fine-tuning \cite{wenteler2025}. These results do not show that foundation models are useless. They show that pretraining alone is insufficient evidence of perturbation-prediction capability, and that task-specific adaptation and evaluation remain essential.
+
+STATE represents a more task-focused approach. It learns cell embeddings from a large observational corpus and predicts perturbation effects across sets of cells, with an explicit emphasis on cellular heterogeneity and cross-context prediction \cite{adduri2026}. Its introduction of Cell-Eval also reflects a broader shift: model development and evaluation should be designed together.
+
+\subsection{Cross-Context Transfer and Statistical Baselines}
+
+Cross-context prediction asks which components of a perturbation response are conserved across cell types and which depend on the target context. A simple but strong strategy is to transfer the measured response to the same perturbation from a reference context, then adapt it using similarity between control states. More sophisticated approaches combine reference effects, uncertainty estimates, and learned corrections.
+
+The 2026 Virtual Cell Challenge demonstrated the strength of this family of methods. The winning teams used modular pipelines that transferred reference perturbation responses, adapted them to the target cell line, and generated synthetic cells from the target controls. Statistical meta-analysis, learned response programs, and foundation-model gating all appeared among the leading approaches \cite{arc2026results}. This outcome is important for two reasons. First, reference data and careful harmonization can matter as much as architecture. Second, a successful competition system need not be a single end-to-end neural network.
+
+Statistical baselines are therefore not merely controls. They encode useful assumptions about conservation, additivity, and noise. A complex model should demonstrate that it improves on these assumptions under matched data and evaluation conditions.
+
+\subsection{Temporal Models and World Models}
+
+Most perturbation datasets measure endpoint responses, yet cellular interventions unfold over time. PerturbGen attempts to predict how genetic perturbations reshape cellular trajectories and downstream states \cite{ly2026}. World-model formulations go further by treating a cell as a persistent state that evolves under actions, supporting planning and counterfactual simulation \cite{xing2026}.
+
+These directions address a genuine limitation of endpoint prediction: a virtual cell intended to guide experiments should represent dynamics, dose response, and state transitions. They also introduce harder evaluation problems. Temporal ground truth is sparse, and a model that generates plausible trajectories may still fail to predict the correct fate distribution. The field needs benchmarks that test temporal ordering, recovery of known differentiation paths, and response to sequential interventions.
+
+\begin{table}[t]
+\centering
+\caption{Representative approaches to perturbation prediction. The comparison emphasizes assumptions rather than numerical rankings, which are not comparable across incompatible benchmarks.}
+\label{tab:methods}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}p{0.14\linewidth}p{0.20\linewidth}p{0.29\linewidth}p{0.29\linewidth}@{}}
+\toprule
+Approach & Prediction target & Generalization assumption & Principal limitation \\
+\midrule
+scGen \cite{lotfollahi2019} & Single-cell profiles in a learned latent space & Perturbations act as transferable latent displacements & Limited representation of context-dependent interactions \\
+CPA \cite{lotfollahi2023} & Single-cell responses to single or combined treatments & Perturbation effects compose additively in latent space & Non-additive and strongly context-specific effects are difficult \\
+CellOT \cite{bunne2023} & Transport map between unpaired cell distributions & Observed populations identify a meaningful transport geometry & Does not by itself identify mechanism or temporal dynamics \\
+GEARS \cite{roohani2024} & Transcriptional effects of single and multigene perturbations & Gene--gene graphs provide useful relational inductive bias & Graph coverage and quality constrain transfer \\
+Geneformer and scGPT \cite{theodoris2023,cui2024} & Cell embeddings and adapted response predictions & Large-scale pretraining yields transferable cellular representations & Zero-shot utility is task-dependent and often baseline-sensitive \\
+STATE \cite{adduri2026} & Perturbation effects across sets of cells and contexts & Cell embeddings support context-aware effect prediction & Requires careful evaluation of context specificity and calibration \\
+Reference transfer & Cross-context effect estimates and synthetic cells & Response components are partly conserved across contexts & May reproduce a cross-context average rather than line-specific biology \\
+PerturbGen \cite{ly2026} & Perturbation-induced changes in cellular trajectories & Interventions alter latent temporal dynamics & Sparse temporal ground truth and difficult trajectory-level evaluation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Evaluation: What Does Success Mean?}
+\label{sec:evaluation}
+
+\subsection{Data Splits and Leakage}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_splits.pdf}
+\caption{Evaluation splits impose different generalization claims. A credible study must state which entities are held out and whether pretraining or preprocessing accessed the test context.}
+\label{fig:splits}
+\end{figure}
+
+Evaluation begins with the split. Figure~\ref{fig:splits} illustrates a hierarchy of increasingly demanding protocols. A random split over cells does not test biological generalization because cells from the same perturbation and experiment appear on both sides. A random split over perturbations is more informative, but still assumes that the target context is represented. Leave-one-cell-line-out and leave-one-study-out splits test stronger forms of transfer.
+
+Leakage can occur at several levels. Pretraining may include the test cell line, even if the test perturbation is absent. Related perturbations may share guide RNAs or mechanistic signatures. Test cells may be used to select genes, normalize data, or tune preprocessing. Hyperparameters may be chosen on the same held-out perturbations that are later reported as test performance. These issues are particularly relevant for foundation models trained on broad single-cell atlases.
+
+A rigorous protocol should therefore report exactly what was unseen, which pretraining corpora were used, whether controls from the target context were available, and how preprocessing and model selection were isolated from the test set.
+
+\subsection{Metric Families}
+
+No single metric captures all relevant aspects of perturbation prediction. Table~\ref{tab:metrics} summarizes the main families.
+
+\begin{table}[htbp]
+\centering
+\caption{Metric families used in perturbation prediction. Each family captures a different property and has distinct failure modes.}
+\label{tab:metrics}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.18\linewidth}p{0.30\linewidth}p{0.43\linewidth}@{}}
+\toprule
+Family & What it measures & Main limitation \\
+\midrule
+Expression error & Distance between predicted and observed profiles, such as MAE or MSE & Sensitive to scale, normalization, and the dominance of unchanged genes \\
+Relative change & Correlation or distance between predicted and observed perturbation effects & Can reward magnitude without faithful absolute expression \\
+Differential expression & Recovery of significant genes, direction, and effect size & Depends on the statistical test and uncertainty model \\
+Perturbation discrimination & Whether a predicted response is closer to its own measurement than to other perturbations & Can improve by artificially increasing prediction scale \\
+Distributional similarity & Similarity between predicted and observed cell-state distributions & May ignore alignment of individual cells with their true counterfactual states \\
+Calibration & Agreement between predicted uncertainty and observed error & Requires repeated measurements or a credible noise model \\
+Biological utility & Improvement in experimental prioritization or decision-making & Expensive, context-dependent, and difficult to standardize \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Expression-error metrics often favor predictions close to the control state because most genes change little. Relative-change metrics remove part of this dominance but can introduce other distortions. Differential-expression metrics are biologically interpretable, yet depend on sample size and the definition of significance. Perturbation-discrimination metrics are useful for comparing response patterns, but the 2025 challenge revealed that an L1-based version was sensitive to prediction magnitude \cite{arc2025results}. The 2026 challenge replaced it with a cosine-based variant and added metrics for expression error and differential-expression recovery \cite{arc2026bench,dobin2026}.
+
+Metric calibration is therefore not a technical detail. Miller et al. showed that commonly used metrics can be miscalibrated with respect to informative positive controls; under better-calibrated metrics, deep-learning models could outperform uninformative baselines across multiple datasets \cite{miller2026}. This qualifies earlier negative results without invalidating them. Both findings can be true: complex models may fail under a particular protocol, and apparently negative results may partly reflect insensitive metrics.
+
+\subsection{Baselines and Benchmark Design}
+
+A useful baseline set should include at least four reference points:
+
+\begin{enumerate}
+  \item the no-change predictor, which returns the control state;
+  \item the cell-context mean response;
+  \item an additive model for known component effects;
+  \item a reference-transfer predictor using the same perturbation in related contexts.
+\end{enumerate}
+
+These baselines test whether a model captures perturbation-specific signal beyond generic response magnitude or conservation across contexts. More complex baselines, such as ridge regression or nearest-neighbor transfer, are often necessary before attributing gains to a neural architecture.
+
+Recent benchmark studies illustrate the value of broad comparison. Wei et al. evaluated 27 methods on 29 datasets using six metrics and multiple generalization scenarios \cite{wei2026}. Li et al. compared 13 representative methods and baselines across 25 datasets, separating unseen single-gene perturbations, combinatorial interactions, and cross-cell-type transfer \cite{li2026}. Their results also illustrate why methods such as PerturbNet, which uses cycle-consistency learning for perturbation response prediction, require comparison with strong statistical and reference-transfer baselines \cite{huang2024}. Csendes et al. focused on foundation-cell models for post-perturbation RNA-seq prediction \cite{csendes2025}. Sza{\l}ata et al. benchmarked chemical perturbation prediction across cell types \cite{szalata2024}. Principled-evaluation work has further emphasized cross-perturbation and leakage-resistant protocols \cite{schafer2026}.
+
+The collective lesson is not that one benchmark is definitive. It is that model rankings depend on the task, effect-size distribution, and evaluation perspective. Expression-level agreement, relative change, and differential-expression recovery should be reported together.
+
+\subsection{The Virtual Cell Challenge as a Case Study}
+
+The Virtual Cell Challenge provides a useful case study of how evaluation concepts evolve. In 2025, models received H1 perturbation data and predicted held-out perturbations in the same cellular context. The challenge used perturbation discrimination, differential-expression score, and mean absolute error. Almost all models performed worse than the mean baseline on MAE, and the L1-based discrimination score was shown to be scale-sensitive \cite{arc2025results}. Winning approaches combined deep learning with statistical features.
+
+In 2026, the task changed to zero-shot prediction across cell lines. Models received unperturbed control cells and a list of knockdown targets, but no challenge-specific perturbation training data for those lines. Final evaluation used six metrics and three held-out cell lines \cite{arc2026bench}. The winning score was 0.440 on a scale where zero represented the cell-context mean and one represented an independent experimental replicate. This value was explicitly not an accuracy.
+
+The result also exposed a semantic subtlety. Most test perturbations had been measured in other cell lines, so ``zero-shot'' meant no perturbation data in the target context, not no prior information about the perturbation. The leading methods exploited this through reference transfer. Their main difficulty was recovering context-specific responses and controlling the number of predicted differentially expressed genes \cite{arc2026results}. The challenge therefore illustrates both the power and the limits of current evaluation: it creates a clear operational task, but passing that task does not establish a general biological simulator.
+
+\section{Synthesis and Open Problems}
+
+\subsection{What Current Methods Have Established}
+
+The literature supports several conclusions. First, perturbation response prediction is learnable: models can recover meaningful transcriptional signatures and discriminate among interventions. Second, biological structure is useful. Gene graphs, compound representations, control-state information, and reference perturbations improve inductive bias. Third, simple baselines are competitive and sometimes superior, especially when complex models are evaluated under mismatched or insensitive metrics. Fourth, cross-context generalization remains substantially harder than within-context interpolation.
+
+The field has also clarified that prediction targets matter. Mean pseudobulk effects, single-cell distributions, differential-expression sets, and dynamical trajectories contain different information. A method that is strong on one target should not be described as solving all the others.
+
+\subsection{Context Specificity}
+
+The central open problem is context specificity. Many models predict a response that is largely a cross-context average. The 2026 challenge found that leading predictions were more similar to each other across cell lines than the measured responses were, and that the predicted line-specific component remained small \cite{arc2026results}. This is precisely the component needed to improve on simply transferring an experiment from a model system.
+
+Addressing this problem requires more than adding a cell-line identifier. Models need control-state representations that capture regulatory capacity, chromatin context, pathway activity, and relevant technical covariates. They also need training data in which the same perturbation is measured across multiple contexts. Without such data, context adaptation is poorly identified.
+
+\subsection{Combinatorial and Temporal Perturbations}
+
+Combination prediction is a natural test of whether a model has learned interactions rather than memorized individual effects. Additive baselines are strong because many transcriptional responses are approximately additive at the measured level. However, synergy, redundancy, and epistasis are biologically important and may be rare in training data. Models that compress effect variance can systematically underestimate these interactions \cite{li2026}.
+
+Temporal prediction is even less constrained. Endpoint atlases do not identify the path by which a response develops. Useful temporal models will require time-resolved data, appropriate state-transition objectives, and evaluation against known developmental or drug-response trajectories. The distinction between generating a plausible path and predicting the correct path must remain explicit.
+
+\subsection{Uncertainty and Experimental Utility}
+
+A virtual cell intended to guide experiments should indicate when its predictions are unreliable. Yet most methods output point estimates or deterministic samples. Useful uncertainty can arise from biological heterogeneity, sampling noise, incomplete perturbation efficiency, and model disagreement. These sources require different treatments and should not be collapsed into a single uncalibrated score.
+
+Experimental utility provides a complementary criterion. Instead of asking only whether a model minimizes prediction error, one can ask whether its ranked hypotheses enrich for validated effects in a new experiment. This connects virtual-cell research to active learning and laboratory-in-the-loop design \cite{noutahi2025}. Such evaluation is expensive but closer to the intended use of the model.
+
+\subsection{Explanation and Causality}
+
+Post-hoc attention weights or feature attributions are not sufficient evidence of biological explanation. A meaningful explanation should identify a structured, testable account of why a perturbation produces a response. It should make predictions that can be falsified by additional interventions or measurements.
+
+Causal world-model formulations make this ambition explicit \cite{callahan2025,xing2026}. However, moving from predictive accuracy to causal validity requires stronger assumptions and new benchmarks. Relevant tests include response to sequential interventions, invariance across environments, recovery of known regulatory sign, and discrimination between competing mechanisms. Prediction alone cannot establish these properties.
+
+\subsection{A Research Agenda}
+
+We propose six priorities for future work:
+
+\begin{enumerate}
+  \item \textbf{Context-resolved atlases.} Measure the same perturbations across diverse cell types, donors, and assay conditions.
+  \item \textbf{Leakage-resistant protocols.} Separate pretraining, model selection, and testing at the level of cells, perturbations, studies, and contexts.
+  \item \textbf{Calibrated multi-metric evaluation.} Report expression, relative-change, differential-expression, distributional, and calibration metrics together.
+  \item \textbf{Strong statistical baselines.} Treat reference transfer, additive models, and shrinkage methods as first-class competitors.
+  \item \textbf{Dynamics and combinations.} Develop benchmarks for time-resolved responses, sequential interventions, and non-additive interactions.
+  \item \textbf{Experimental validation.} Evaluate whether model-guided experiments improve hit rate, reduce cost, or reveal reproducible biology.
+\end{enumerate}
+
+These priorities favor models that are explicit about assumptions and failure modes over models that are large but weakly specified.
+
+\section{Conclusion}
+
+AI-based cellular perturbation prediction has progressed from latent-space shifts and task-specific autoencoders to graph-enhanced models, large single-cell foundation models, and cross-context transfer systems. Public perturbation atlases and the Virtual Cell Challenge have made the field more comparative and have clarified the difference between within-context interpolation and zero-shot transfer.
+
+Current evidence does not support the claim that a general virtual cell has been achieved. Models can recover useful response signatures, but they remain weak at context-specific effects, combinatorial interactions, calibrated uncertainty, and mechanistic explanation. Apparent disagreements about deep learning often reflect differences in splits, baselines, and metric calibration rather than a simple verdict on architecture.
+
+The most promising direction is therefore not merely larger pretraining. It is the integration of context-aware representations, harmonized interventional data, statistically grounded transfer, calibrated evaluation, and experimental validation. A useful virtual cell will be defined less by the size of its network than by the reliability of its counterfactual predictions and its ability to improve biological experimentation.
+
+\backmatter
+
+\section*{Group Information and Contributions}
+
+Group number: 11. The student names, IDs, and final contribution statements should be completed by the group before submission.
+
+\clearpage
+\bibliography{references}
+
+\end{document}
